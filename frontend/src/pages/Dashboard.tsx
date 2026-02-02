@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
 import { WeatherWidget } from "../components/WeatherWidget";
-import { api, type Outfit } from "../lib/api";
+import { api, type Outfit, type Weather } from "../lib/api";
 
 const OCCASIONS = ["work", "date", "gym", "casual"];
 
@@ -10,13 +10,25 @@ export function Dashboard() {
   const [outfit, setOutfit] = useState<Outfit | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [localWeather, setLocalWeather] = useState<Weather | null>(null);
+
+  const handleWeather = useCallback((weather: Weather) => {
+    setLocalWeather(weather);
+  }, []);
 
   const handleSuggest = async () => {
     setLoading(true);
     setError(null);
     setOutfit(null);
     try {
-      const result = await api.stylist.suggestOutfit({ occasion });
+      const result = await api.stylist.suggestOutfit({
+        occasion,
+        ...(localWeather && {
+          temp_c: localWeather.temp_c ?? undefined,
+          rain: localWeather.rain,
+          wind_mps: localWeather.wind_mps ?? undefined,
+        }),
+      });
       setOutfit(result);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to get suggestion");
@@ -29,7 +41,9 @@ export function Dashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold text-stone-900">Dashboard</h1>
-        <p className="text-stone-600 mt-1">Your outfit suggestion and local weather.</p>
+        <p className="text-stone-600 mt-1">
+          Your outfit suggestion and local weather.
+        </p>
       </div>
 
       <section className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
@@ -57,7 +71,11 @@ export function Dashboard() {
             disabled={loading}
             className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-800 disabled:opacity-50 transition-colors"
           >
-            {loading ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
+            {loading ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : (
+              <Sparkles size={18} />
+            )}
             {loading ? "Thinking…" : "Get suggestion"}
           </button>
         </div>
@@ -82,12 +100,16 @@ export function Dashboard() {
                     key={item.id}
                     className="flex items-baseline gap-2 text-sm"
                   >
-                    <span className="font-medium text-stone-900">{item.name}</span>
+                    <span className="font-medium text-stone-900">
+                      {item.name}
+                    </span>
                     <span className="text-stone-500">
                       {item.category} · {item.color}
                     </span>
                     {item.reasoning && (
-                      <span className="text-stone-500 text-xs">— {item.reasoning}</span>
+                      <span className="text-stone-500 text-xs">
+                        — {item.reasoning}
+                      </span>
                     )}
                   </li>
                 ))}
@@ -98,12 +120,13 @@ export function Dashboard() {
 
         {!outfit && !loading && !error && (
           <div className="min-h-[80px] flex items-center justify-center rounded-lg bg-stone-100/50 text-stone-500 text-sm">
-            Pick an occasion and click “Get suggestion” (requires Ollama with e.g. llama3.2).
+            Pick an occasion and click “Get suggestion” (uses your local weather
+            when available; requires Ollama with e.g. llama3.2).
           </div>
         )}
       </section>
 
-      <WeatherWidget />
+      <WeatherWidget onWeather={handleWeather} />
     </div>
   );
 }

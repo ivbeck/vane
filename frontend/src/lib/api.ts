@@ -52,6 +52,13 @@ export interface Outfit {
   note?: string;
 }
 
+export interface Weather {
+  temp_c: number | null;
+  rain: boolean;
+  wind_mps: number | null;
+  humidity_pct: number | null;
+}
+
 async function request<T>(
   path: string,
   options?: RequestInit & { parseJson?: boolean }
@@ -85,6 +92,36 @@ export const stylistApi = {
     request<Outfit>("/suggest_outfit", { method: "POST", body: JSON.stringify(body) }),
 };
 
+export async function getWeather(params?: { lat?: number; lon?: number }): Promise<Weather> {
+  const search = params?.lat != null && params?.lon != null
+    ? `?lat=${params.lat}&lon=${params.lon}`
+    : "";
+  return request<Weather>(`/weather${search}`);
+}
+
+/** Open-Meteo geocoding (free, no API key). Returns places matching the query. */
+export interface GeocodeResult {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  country: string;
+  admin1?: string;
+}
+
+const GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search";
+
+export async function geocodeCity(query: string): Promise<GeocodeResult[]> {
+  const q = query.trim();
+  if (!q) return [];
+  const res = await fetch(
+    `${GEOCODE_URL}?name=${encodeURIComponent(q)}&count=8&language=en&format=json`
+  );
+  if (!res.ok) throw new Error("Geocoding failed");
+  const data = (await res.json()) as { results?: GeocodeResult[] };
+  return data.results ?? [];
+}
+
 /** Upload an image file; returns { path } (e.g. "uploads/xxx.jpg") for use as image_path. */
 export async function uploadImage(file: File): Promise<{ path: string }> {
   const form = new FormData();
@@ -114,6 +151,8 @@ export const api = {
   health: healthCheck,
   clothing: clothingApi,
   stylist: stylistApi,
+  getWeather,
+  geocodeCity,
   uploadImage,
   imageUrl,
 };

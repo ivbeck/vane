@@ -38,7 +38,9 @@ impl OllamaClient {
     /// Used by the stylist to get "Outfit of the Day" JSON from wardrobe + weather + occasion.
     pub async fn generate(&self, model: &str, prompt: &str) -> Result<String, String> {
         let req = GenerationRequest::new(model.to_string(), prompt.to_string());
+        dbg!(&req);
         let res = self.inner.generate(req).await.map_err(|e| e.to_string())?;
+        dbg!(&res);
         Ok(res.response)
     }
 }

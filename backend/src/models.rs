@@ -90,12 +90,14 @@ pub struct UpdateClothing {
     pub image_path: Option<String>,
 }
 
-/// Weather snapshot for the stylist (temp, rain, wind).
+/// Weather snapshot for the stylist and widget (Open-Meteo).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Weather {
     pub temp_c: Option<f64>,
     pub rain: bool,
     pub wind_mps: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub humidity_pct: Option<u8>,
 }
 
 /// Occasion for outfit suggestion.

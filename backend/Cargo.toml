@@ -20,6 +20,9 @@ serde_json = "1"
 # Ollama local LLM (localhost:11434)
 ollama-rs = "0.3"
 
+# HTTP client for weather (Open-Meteo)
+reqwest = { version = "0.12", features = ["json"] }
+
 # CORS and middleware (tower-http for CORS)
 tower-http = { version = "0.5", features = ["cors"] }
 

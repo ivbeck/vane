@@ -19,6 +19,7 @@ cargo run
 - Health: `GET http://127.0.0.1:3000/health`
 - DB file: `data/vane.db` (created on first run)
 - **Image uploads:** `POST /uploads` (multipart `file`); files stored in `UPLOAD_DIR` (default `data/uploads`). `GET /uploads/:filename` serves them.
+- **Weather:** `GET /weather?lat=&lon=` — current conditions from [Open-Meteo](https://open-meteo.com/) (free, no API key). Default location: `WEATHER_LAT`, `WEATHER_LON` in `.env`, or Berlin (52.52, 13.41).
 
 ### Migrations
 

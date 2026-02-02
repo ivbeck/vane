@@ -97,6 +97,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .delete(handlers::clothing::delete),
         )
         .route("/suggest_outfit", post(handlers::stylist::suggest_outfit))
+        .route("/weather", get(handlers::weather::get_weather))
         .route(
             "/uploads",
             post(handlers::uploads::upload).layer(DefaultBodyLimit::max(10 * 1024 * 1024)),
