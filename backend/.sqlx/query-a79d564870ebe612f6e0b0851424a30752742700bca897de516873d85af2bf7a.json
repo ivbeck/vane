@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE clothing SET name = ?, category = ?, color = ?, material = ?, image_path = ?, updated_at = ? WHERE id = ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 7
+    },
+    "nullable": []
+  },
+  "hash": "a79d564870ebe612f6e0b0851424a30752742700bca897de516873d85af2bf7a"
+}
