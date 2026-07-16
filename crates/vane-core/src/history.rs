@@ -57,7 +57,10 @@ impl WearLog {
 
     /// Total number of times `id` appears in the log.
     pub fn wear_count(&self, id: GarmentId) -> usize {
-        self.entries.values().filter(|ids| ids.contains(&id)).count()
+        self.entries
+            .values()
+            .filter(|ids| ids.contains(&id))
+            .count()
     }
 
     /// Iterate entries, oldest first.

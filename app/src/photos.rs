@@ -22,7 +22,11 @@ pub fn import_photo(bytes: &[u8], wardrobe: &Wardrobe) -> Result<PhotoImport, St
     let analysis = analyze_image(bytes).map_err(|e| e.to_string())?;
     let thumbnail = make_thumbnail(bytes)?;
     let suggested = suggest_category(&analysis, wardrobe);
-    Ok(PhotoImport { analysis, thumbnail, suggested })
+    Ok(PhotoImport {
+        analysis,
+        thumbnail,
+        suggested,
+    })
 }
 
 fn make_thumbnail(bytes: &[u8]) -> Result<String, String> {
@@ -30,7 +34,9 @@ fn make_thumbnail(bytes: &[u8]) -> Result<String, String> {
     let thumb = img.thumbnail(192, 192).to_rgb8();
     let mut out = Vec::new();
     let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 75);
-    thumb.write_with_encoder(encoder).map_err(|e| e.to_string())?;
+    thumb
+        .write_with_encoder(encoder)
+        .map_err(|e| e.to_string())?;
     let b64 = base64::engine::general_purpose::STANDARD.encode(&out);
     Ok(format!("data:image/jpeg;base64,{b64}"))
 }
@@ -38,10 +44,7 @@ fn make_thumbnail(bytes: &[u8]) -> Result<String, String> {
 /// Train a k-NN on garments that have stored feature vectors and predict a
 /// category for the new photo. Returns `None` below 3 training examples —
 /// guessing from almost nothing would just be noise.
-fn suggest_category(
-    analysis: &ImageAnalysis,
-    wardrobe: &Wardrobe,
-) -> Option<Prediction<Category>> {
+fn suggest_category(analysis: &ImageAnalysis, wardrobe: &Wardrobe) -> Option<Prediction<Category>> {
     let knn = KnnClassifier::fit(
         wardrobe
             .iter()

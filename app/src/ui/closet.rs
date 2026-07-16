@@ -50,7 +50,9 @@ fn AddGarmentForm() -> Element {
 
     let on_file = move |evt: FormEvent| async move {
         error.set(None);
-        let Some(file) = evt.files().into_iter().next() else { return };
+        let Some(file) = evt.files().into_iter().next() else {
+            return;
+        };
         match file.read_bytes().await {
             Ok(bytes) => {
                 let result = import_photo(&bytes, &state.peek().wardrobe);
@@ -79,7 +81,11 @@ fn AddGarmentForm() -> Element {
         };
         let final_name = {
             let n = name().trim().to_string();
-            if n.is_empty() { cat.label().to_string() } else { n }
+            if n.is_empty() {
+                cat.label().to_string()
+            } else {
+                n
+            }
         };
         let mut garment = Garment::new(final_name, cat, colors);
         garment.warmth = effective_warmth;

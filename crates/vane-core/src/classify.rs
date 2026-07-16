@@ -68,12 +68,16 @@ pub struct KnnClassifier<L> {
 
 impl<L: Copy + Eq + Hash> KnnClassifier<L> {
     pub fn new() -> Self {
-        KnnClassifier { examples: Vec::new() }
+        KnnClassifier {
+            examples: Vec::new(),
+        }
     }
 
     /// Build a classifier from labelled examples.
     pub fn fit(examples: impl IntoIterator<Item = (Features, L)>) -> Self {
-        KnnClassifier { examples: examples.into_iter().collect() }
+        KnnClassifier {
+            examples: examples.into_iter().collect(),
+        }
     }
 
     pub fn push(&mut self, features: Features, label: L) {
@@ -113,7 +117,10 @@ impl<L: Copy + Eq + Hash> KnnClassifier<L> {
         let (label, weight) = votes
             .into_iter()
             .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))?;
-        Some(Prediction { label, confidence: Score::clamped(weight / total) })
+        Some(Prediction {
+            label,
+            confidence: Score::clamped(weight / total),
+        })
     }
 }
 

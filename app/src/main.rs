@@ -7,6 +7,7 @@ mod photos;
 mod platform;
 mod state;
 mod ui;
+mod update;
 mod weather_api;
 
 fn main() {

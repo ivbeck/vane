@@ -81,7 +81,11 @@ pub fn analyze_pixels(
         return Err(VisionError::Empty);
     }
     let foreground = strip_background(pixels, width, height);
-    let subject: &[Rgb] = if foreground.len() >= pixels.len() / 20 { &foreground } else { pixels };
+    let subject: &[Rgb] = if foreground.len() >= pixels.len() / 20 {
+        &foreground
+    } else {
+        pixels
+    };
 
     let palette = kmeans_palette(subject);
     let (sat_sum, light_sum) = subject.iter().fold((0.0f32, 0.0f32), |(s, l), c| {
@@ -93,7 +97,12 @@ pub fn analyze_pixels(
     let lightness = light_sum / n;
     let features = feature_vector(subject, saturation, lightness);
 
-    Ok(ImageAnalysis { palette, saturation, lightness, features })
+    Ok(ImageAnalysis {
+        palette,
+        saturation,
+        lightness,
+        features,
+    })
 }
 
 /// Background-removal heuristic: garment photos are usually shot against a
@@ -108,9 +117,12 @@ fn strip_background(pixels: &[Rgb], width: usize, height: usize) -> Vec<Rgb> {
     let patch = (width.min(height) / 10).max(2);
     let mut corner = [0.0f32; 3];
     let mut count = 0.0f32;
-    for &(cx, cy) in
-        &[(0, 0), (width - patch, 0), (0, height - patch), (width - patch, height - patch)]
-    {
+    for &(cx, cy) in &[
+        (0, 0),
+        (width - patch, 0),
+        (0, height - patch),
+        (width - patch, height - patch),
+    ] {
         for y in cy..cy + patch {
             for x in cx..cx + patch {
                 let p = pixels[y * width + x];
@@ -129,7 +141,11 @@ fn strip_background(pixels: &[Rgb], width: usize, height: usize) -> Vec<Rgb> {
     // Threshold chosen empirically: generous enough to absorb backdrop
     // shadows, tight enough to keep pastel garments on white backgrounds.
     const BG_DIST_SQ: f32 = 5200.0;
-    pixels.iter().copied().filter(|p| p.distance_sq(bg) > BG_DIST_SQ).collect()
+    pixels
+        .iter()
+        .copied()
+        .filter(|p| p.distance_sq(bg) > BG_DIST_SQ)
+        .collect()
 }
 
 /// Deterministic k-means (Lloyd's algorithm) over RGB, k-means++-style
@@ -194,7 +210,11 @@ fn kmeans_palette(pixels: &[Rgb]) -> Vec<PaletteEntry> {
             weight: n as f32 / total,
         })
         .collect();
-    entries.sort_by(|a, b| b.weight.partial_cmp(&a.weight).unwrap_or(std::cmp::Ordering::Equal));
+    entries.sort_by(|a, b| {
+        b.weight
+            .partial_cmp(&a.weight)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     entries
 }
 
@@ -210,7 +230,10 @@ fn dist_sq(p: Rgb, c: &[f32; 3]) -> f32 {
 }
 
 fn min_dist(p: Rgb, centroids: &[[f32; 3]]) -> f32 {
-    centroids.iter().map(|c| dist_sq(p, c)).fold(f32::INFINITY, f32::min)
+    centroids
+        .iter()
+        .map(|c| dist_sq(p, c))
+        .fold(f32::INFINITY, f32::min)
 }
 
 fn nearest_centroid(p: Rgb, centroids: &[[f32; 3]]) -> usize {

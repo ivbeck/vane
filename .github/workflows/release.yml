@@ -1,0 +1,180 @@
+# Release pipeline: pushing a tag `vX.Y.Z` builds the signed Android APK and
+# the web bundle, then publishes both on a GitHub Release. The in-app update
+# banner points installed builds at that release.
+#
+# See RELEASING.md for the full update/patch strategy (signing key handling,
+# versionCode rules, hotfix flow).
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  DX_VERSION: 0.7.9
+
+jobs:
+  # A tag is a promise about the code — make sure the code agrees.
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag must match the workspace version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          CRATE_VERSION=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          if [ "$TAG_VERSION" != "$CRATE_VERSION" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match workspace version ${CRATE_VERSION}. Bump [workspace.package] version first."
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test --workspace
+
+  build-web:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+      - uses: cargo-bins/cargo-binstall@main
+
+      - name: Install Dioxus CLI
+        run: cargo binstall "dioxus-cli@${DX_VERSION}" --no-confirm
+
+      - name: Build web bundle
+        working-directory: app
+        run: dx build --platform web --release
+
+      - name: Package
+        run: |
+          cd target/dx/vane/release/web/public
+          zip -r "${GITHUB_WORKSPACE}/vane-web-${GITHUB_REF_NAME}.zip" .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-bundle
+          path: vane-web-*.zip
+          if-no-files-found: error
+
+  build-android:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+      - uses: cargo-bins/cargo-binstall@main
+
+      - name: Install Dioxus CLI
+        run: cargo binstall "dioxus-cli@${DX_VERSION}" --no-confirm
+
+      # The keystore is the app's identity: Android only installs an update
+      # if it is signed with the same key as the existing install. Without
+      # the secret we still produce an APK (signed with a throwaway key) so
+      # forks and dry runs work, but it cannot update a real install.
+      - name: Restore release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > vane-release.jks
+          else
+            echo "::warning::ANDROID_KEYSTORE_B64 is not set. Signing with a throwaway key - this APK cannot update an existing install. See RELEASING.md."
+            keytool -genkeypair -keystore vane-release.jks \
+              -storepass throwaway -alias vane -keypass throwaway \
+              -keyalg RSA -keysize 2048 -validity 36500 \
+              -dname "CN=Vane throwaway build key"
+          fi
+
+      # dx reads signing config from Dioxus.toml; jks_file resolves relative
+      # to the workspace root. Appended here so no secret lives in the repo.
+      - name: Configure signing
+        env:
+          JKS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'throwaway' }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'vane' }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || 'throwaway' }}
+        run: |
+          cat >> app/Dioxus.toml <<EOF
+
+          [bundle.android]
+          jks_file = "vane-release.jks"
+          jks_password = "${JKS_PASSWORD}"
+          key_alias = "${KEY_ALIAS}"
+          key_password = "${KEY_PASSWORD}"
+          EOF
+
+      - name: Build APK
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
+          cd app && dx build --platform android --release
+
+      # dx generates the Gradle project with a hardcoded `versionCode = 1`,
+      # but Android update installs require a strictly increasing code
+      # (downgrades are refused). Stamp a code derived from the tag and
+      # re-assemble; the Rust libraries are already built, so this pass is
+      # Gradle-only and fast.
+      - name: Stamp versionCode and re-assemble
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
+          CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH))
+          GRADLE_ROOT=target/dx/vane/release/android/app
+          sed -i "s/versionCode = 1$/versionCode = ${CODE}/" "${GRADLE_ROOT}/app/build.gradle.kts"
+          grep -q "versionCode = ${CODE}" "${GRADLE_ROOT}/app/build.gradle.kts" || {
+            echo "::error::Failed to stamp versionCode"; exit 1;
+          }
+          echo "versionCode=${CODE}"
+          cd "${GRADLE_ROOT}" && ./gradlew --no-daemon assembleRelease
+
+      - name: Verify and collect APK
+        run: |
+          APK=target/dx/vane/release/android/app/app/build/outputs/apk/release/app-release.apk
+          BUILD_TOOLS=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK" | grep -E "^package:"
+          cp "$APK" "vane-${GITHUB_REF_NAME}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: vane-*.apk
+          if-no-files-found: error
+
+  release:
+    needs: [build-web, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            vane-*.apk
+            vane-web-*.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true

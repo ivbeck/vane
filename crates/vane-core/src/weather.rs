@@ -56,7 +56,10 @@ impl Sky {
     }
 
     pub fn is_wet(self) -> bool {
-        matches!(self, Sky::Drizzle | Sky::Rain | Sky::Snow | Sky::Thunderstorm)
+        matches!(
+            self,
+            Sky::Drizzle | Sky::Rain | Sky::Snow | Sky::Thunderstorm
+        )
     }
 
     pub fn label(self) -> &'static str {
@@ -153,17 +156,33 @@ mod tests {
 
     #[test]
     fn wind_chill_only_bites_when_cold_and_windy() {
-        let calm = Conditions { temperature: Celsius(5.0), wind_kmh: 0.0, sky: Sky::Clear };
+        let calm = Conditions {
+            temperature: Celsius(5.0),
+            wind_kmh: 0.0,
+            sky: Sky::Clear,
+        };
         assert_eq!(calm.feels_like(), Celsius(5.0));
-        let windy = Conditions { temperature: Celsius(5.0), wind_kmh: 30.0, sky: Sky::Clear };
+        let windy = Conditions {
+            temperature: Celsius(5.0),
+            wind_kmh: 30.0,
+            sky: Sky::Clear,
+        };
         assert!(windy.feels_like() < Celsius(5.0));
-        let hot = Conditions { temperature: Celsius(25.0), wind_kmh: 30.0, sky: Sky::Clear };
+        let hot = Conditions {
+            temperature: Celsius(25.0),
+            wind_kmh: 30.0,
+            sky: Sky::Clear,
+        };
         assert_eq!(hot.feels_like(), Celsius(25.0));
     }
 
     #[test]
     fn colder_means_bigger_warmth_budget() {
-        let mk = |t: f32| Conditions { temperature: Celsius(t), wind_kmh: 0.0, sky: Sky::Clear };
+        let mk = |t: f32| Conditions {
+            temperature: Celsius(t),
+            wind_kmh: 0.0,
+            sky: Sky::Clear,
+        };
         let summer = mk(30.0).target_warmth_units();
         let spring = mk(15.0).target_warmth_units();
         let winter = mk(-5.0).target_warmth_units();
@@ -173,11 +192,23 @@ mod tests {
 
     #[test]
     fn rain_wants_protection_snow_wants_warmth() {
-        let rain = Conditions { temperature: Celsius(12.0), wind_kmh: 10.0, sky: Sky::Rain };
+        let rain = Conditions {
+            temperature: Celsius(12.0),
+            wind_kmh: 10.0,
+            sky: Sky::Rain,
+        };
         assert!(rain.wants_rain_protection());
-        let snow = Conditions { temperature: Celsius(-2.0), wind_kmh: 10.0, sky: Sky::Snow };
+        let snow = Conditions {
+            temperature: Celsius(-2.0),
+            wind_kmh: 10.0,
+            sky: Sky::Snow,
+        };
         assert!(!snow.wants_rain_protection());
-        let clear = Conditions { temperature: Celsius(-2.0), wind_kmh: 10.0, sky: Sky::Clear };
+        let clear = Conditions {
+            temperature: Celsius(-2.0),
+            wind_kmh: 10.0,
+            sky: Sky::Clear,
+        };
         assert!(snow.target_warmth_units() > clear.target_warmth_units());
     }
 }

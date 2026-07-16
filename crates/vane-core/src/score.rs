@@ -58,7 +58,9 @@ impl Eq for Score {}
 impl Ord for Score {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         // Safe: the invariant guarantees both values are finite.
-        self.0.partial_cmp(&other.0).expect("Score is always finite")
+        self.0
+            .partial_cmp(&other.0)
+            .expect("Score is always finite")
     }
 }
 

@@ -62,6 +62,13 @@ cd app
 dx serve --platform desktop
 ```
 
+## Releases & updates
+
+Pushing a `vX.Y.Z` tag builds a signed Android APK and the web bundle in CI
+and publishes both on a GitHub Release; installed apps show an update banner
+when a newer release exists. Signing-key setup, versionCode rules and the
+hotfix flow are documented in [RELEASING.md](RELEASING.md).
+
 ## Development
 
 ```bash

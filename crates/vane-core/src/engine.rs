@@ -81,7 +81,12 @@ pub struct Request {
 
 impl Request {
     pub fn new(today: DayStamp) -> Self {
-        Request { conditions: None, mood: None, occasion: None, today }
+        Request {
+            conditions: None,
+            mood: None,
+            occasion: None,
+            today,
+        }
     }
 }
 
@@ -103,7 +108,12 @@ pub fn recommend(
     prefs: &PreferenceModel,
     max: usize,
 ) -> Result<Vec<ScoredOutfit>, RecommendError> {
-    let ctx = Context { wardrobe, request, log, prefs };
+    let ctx = Context {
+        wardrobe,
+        request,
+        log,
+        prefs,
+    };
 
     let tops = ctx.slot_beam(Slot::Top);
     let bottoms = ctx.slot_beam(Slot::Bottom);
@@ -130,15 +140,20 @@ pub fn recommend(
     }
 
     // Outerwear options: always allow "none"; each candidate jacket/coat too.
-    let outer_options: Vec<Option<GarmentId>> =
-        std::iter::once(None).chain(outerwear.iter().map(|&(id, _)| Some(id))).collect();
+    let outer_options: Vec<Option<GarmentId>> = std::iter::once(None)
+        .chain(outerwear.iter().map(|&(id, _)| Some(id)))
+        .collect();
 
     let mut scored: Vec<ScoredOutfit> = Vec::new();
     for base in &bases {
         for outer in &outer_options {
             for &(shoes, _) in &footwear {
-                let mut outfit =
-                    Outfit { base: *base, outerwear: *outer, footwear: shoes, accessories: vec![] };
+                let mut outfit = Outfit {
+                    base: *base,
+                    outerwear: *outer,
+                    footwear: shoes,
+                    accessories: vec![],
+                };
                 ctx.add_cold_weather_accessories(&mut outfit);
                 scored.push(ctx.score_outfit(outfit));
             }
@@ -160,8 +175,12 @@ fn pick_diverse(scored: Vec<ScoredOutfit>, max: usize) -> Vec<ScoredOutfit> {
         }
         let ids = candidate.outfit.garment_ids();
         let too_similar = picked.iter().any(|p| {
-            let overlap =
-                p.outfit.garment_ids().iter().filter(|id| ids.contains(id)).count();
+            let overlap = p
+                .outfit
+                .garment_ids()
+                .iter()
+                .filter(|id| ids.contains(id))
+                .count();
             overlap > 2
         });
         if too_similar {
@@ -232,7 +251,9 @@ impl Context<'_> {
     /// When it's cold, greedily add warm accessories until the warmth budget
     /// is roughly met.
     fn add_cold_weather_accessories(&self, outfit: &mut Outfit) {
-        let Some(conditions) = self.request.conditions else { return };
+        let Some(conditions) = self.request.conditions else {
+            return;
+        };
         let target = conditions.target_warmth_units();
         if target < 7.0 {
             return;
@@ -305,7 +326,10 @@ impl Context<'_> {
         }
 
         // --- Colour harmony -------------------------------------------
-        let colors: Vec<Rgb> = garments.iter().filter_map(|(_, g)| g.primary_color()).collect();
+        let colors: Vec<Rgb> = garments
+            .iter()
+            .filter_map(|(_, g)| g.primary_color())
+            .collect();
         if colors.len() >= 2 {
             let mut harmony_sum = 0.0f32;
             let mut pairs = 0.0f32;
@@ -336,7 +360,10 @@ impl Context<'_> {
         if let Some(mood) = self.request.mood {
             if !colors.is_empty() {
                 let affinity = Score::blend(
-                    &colors.iter().map(|c| (mood.color_affinity(*c), 1.0)).collect::<Vec<_>>(),
+                    &colors
+                        .iter()
+                        .map(|c| (mood.color_affinity(*c), 1.0))
+                        .collect::<Vec<_>>(),
                 );
                 parts.push((affinity, 2.0));
                 if affinity.value() > 0.6 {
@@ -368,7 +395,10 @@ impl Context<'_> {
             );
             parts.push((s, 2.5));
             if s.value() > 0.7 {
-                rationale.push(format!("Fits a {} dress code", occasion.label().to_lowercase()));
+                rationale.push(format!(
+                    "Fits a {} dress code",
+                    occasion.label().to_lowercase()
+                ));
             } else {
                 rationale.push(format!(
                     "Not quite {} — closest your closet gets",
@@ -386,7 +416,10 @@ impl Context<'_> {
 
         // --- Freshness & learned preferences ---------------------------
         let freshness = Score::blend(
-            &garments.iter().map(|(id, _)| (self.freshness(*id), 1.0)).collect::<Vec<_>>(),
+            &garments
+                .iter()
+                .map(|(id, _)| (self.freshness(*id), 1.0))
+                .collect::<Vec<_>>(),
         );
         parts.push((freshness, 1.0));
         if let Some(min_days) = garments
@@ -412,7 +445,11 @@ impl Context<'_> {
             rationale.push("Built around pieces you like".into());
         }
 
-        ScoredOutfit { outfit, score: Score::blend(&parts), rationale }
+        ScoredOutfit {
+            outfit,
+            score: Score::blend(&parts),
+            rationale,
+        }
     }
 }
 
@@ -420,7 +457,11 @@ fn mean_formality(garments: &[(GarmentId, &Garment)]) -> f32 {
     if garments.is_empty() {
         return 0.0;
     }
-    garments.iter().map(|(_, g)| g.formality.level()).sum::<f32>() / garments.len() as f32
+    garments
+        .iter()
+        .map(|(_, g)| g.formality.level())
+        .sum::<f32>()
+        / garments.len() as f32
 }
 
 #[cfg(test)]
@@ -431,15 +472,30 @@ mod tests {
 
     fn base_wardrobe() -> (Wardrobe, GarmentId, GarmentId, GarmentId) {
         let mut w = Wardrobe::new();
-        let tee = w.add(Garment::new("White tee", Category::TShirt, vec![Rgb::new(245, 245, 245)]));
-        let jeans = w.add(Garment::new("Blue jeans", Category::Jeans, vec![Rgb::new(40, 60, 120)]));
-        let shoes =
-            w.add(Garment::new("White sneakers", Category::Sneakers, vec![Rgb::new(240, 240, 240)]));
+        let tee = w.add(Garment::new(
+            "White tee",
+            Category::TShirt,
+            vec![Rgb::new(245, 245, 245)],
+        ));
+        let jeans = w.add(Garment::new(
+            "Blue jeans",
+            Category::Jeans,
+            vec![Rgb::new(40, 60, 120)],
+        ));
+        let shoes = w.add(Garment::new(
+            "White sneakers",
+            Category::Sneakers,
+            vec![Rgb::new(240, 240, 240)],
+        ));
         (w, tee, jeans, shoes)
     }
 
     fn conditions(temp: f32, sky: Sky) -> Conditions {
-        Conditions { temperature: Celsius(temp), wind_kmh: 5.0, sky }
+        Conditions {
+            temperature: Celsius(temp),
+            wind_kmh: 5.0,
+            sky,
+        }
     }
 
     #[test]
@@ -459,7 +515,10 @@ mod tests {
         let mut w = Wardrobe::new();
         w.add(Garment::new("shoes", Category::Sneakers, vec![]));
         w.add(Garment::new("tee", Category::TShirt, vec![]));
-        assert_eq!(recommend(&w, &request, &log, &prefs, 3).unwrap_err(), RecommendError::NoBase);
+        assert_eq!(
+            recommend(&w, &request, &log, &prefs, 3).unwrap_err(),
+            RecommendError::NoBase
+        );
     }
 
     #[test]
@@ -476,17 +535,29 @@ mod tests {
     #[test]
     fn cold_weather_prefers_the_coat() {
         let (mut w, ..) = base_wardrobe();
-        let coat = w.add(Garment::new("Wool coat", Category::Coat, vec![Rgb::new(40, 40, 40)]));
+        let coat = w.add(Garment::new(
+            "Wool coat",
+            Category::Coat,
+            vec![Rgb::new(40, 40, 40)],
+        ));
         let mut request = Request::new(DayStamp(0));
         request.conditions = Some(conditions(-3.0, Sky::Clear));
         let out = recommend(&w, &request, &WearLog::new(), &PreferenceModel::new(), 1).unwrap();
-        assert_eq!(out[0].outfit.outerwear, Some(coat), "expected the coat in {out:?}");
+        assert_eq!(
+            out[0].outfit.outerwear,
+            Some(coat),
+            "expected the coat in {out:?}"
+        );
     }
 
     #[test]
     fn hot_weather_skips_outerwear() {
         let (mut w, ..) = base_wardrobe();
-        w.add(Garment::new("Wool coat", Category::Coat, vec![Rgb::new(40, 40, 40)]));
+        w.add(Garment::new(
+            "Wool coat",
+            Category::Coat,
+            vec![Rgb::new(40, 40, 40)],
+        ));
         let mut request = Request::new(DayStamp(0));
         request.conditions = Some(conditions(30.0, Sky::Clear));
         let out = recommend(&w, &request, &WearLog::new(), &PreferenceModel::new(), 1).unwrap();
@@ -496,9 +567,16 @@ mod tests {
     #[test]
     fn rain_pulls_in_the_rain_jacket() {
         let (mut w, ..) = base_wardrobe();
-        w.add(Garment::new("Denim jacket", Category::Jacket, vec![Rgb::new(60, 80, 130)]));
-        let rain_jacket =
-            w.add(Garment::new("Rain shell", Category::RainJacket, vec![Rgb::new(200, 180, 40)]));
+        w.add(Garment::new(
+            "Denim jacket",
+            Category::Jacket,
+            vec![Rgb::new(60, 80, 130)],
+        ));
+        let rain_jacket = w.add(Garment::new(
+            "Rain shell",
+            Category::RainJacket,
+            vec![Rgb::new(200, 180, 40)],
+        ));
         let mut request = Request::new(DayStamp(0));
         request.conditions = Some(conditions(12.0, Sky::Rain));
         let out = recommend(&w, &request, &WearLog::new(), &PreferenceModel::new(), 1).unwrap();
@@ -509,9 +587,21 @@ mod tests {
     #[test]
     fn deep_cold_adds_accessories() {
         let (mut w, ..) = base_wardrobe();
-        w.add(Garment::new("Parka", Category::Coat, vec![Rgb::new(30, 60, 40)]));
-        w.add(Garment::new("Thick sweater", Category::Sweater, vec![Rgb::new(150, 120, 90)]));
-        let scarf = w.add(Garment::new("Scarf", Category::Scarf, vec![Rgb::new(120, 30, 30)]));
+        w.add(Garment::new(
+            "Parka",
+            Category::Coat,
+            vec![Rgb::new(30, 60, 40)],
+        ));
+        w.add(Garment::new(
+            "Thick sweater",
+            Category::Sweater,
+            vec![Rgb::new(150, 120, 90)],
+        ));
+        let scarf = w.add(Garment::new(
+            "Scarf",
+            Category::Scarf,
+            vec![Rgb::new(120, 30, 30)],
+        ));
         let mut request = Request::new(DayStamp(0));
         request.conditions = Some(conditions(-12.0, Sky::Snow));
         let out = recommend(&w, &request, &WearLog::new(), &PreferenceModel::new(), 1).unwrap();
@@ -524,8 +614,11 @@ mod tests {
     #[test]
     fn recently_worn_outfits_rank_lower() {
         let (mut w, tee, jeans, _) = base_wardrobe();
-        let alt_tee =
-            w.add(Garment::new("Grey tee", Category::TShirt, vec![Rgb::new(120, 120, 120)]));
+        let alt_tee = w.add(Garment::new(
+            "Grey tee",
+            Category::TShirt,
+            vec![Rgb::new(120, 120, 120)],
+        ));
         let mut log = WearLog::new();
         log.record(DayStamp(9), [tee, jeans]);
         let request = Request::new(DayStamp(10));
@@ -537,8 +630,11 @@ mod tests {
     #[test]
     fn disliked_garments_fade_out() {
         let (mut w, tee, ..) = base_wardrobe();
-        let alt =
-            w.add(Garment::new("Green tee", Category::TShirt, vec![Rgb::new(60, 160, 90)]));
+        let alt = w.add(Garment::new(
+            "Green tee",
+            Category::TShirt,
+            vec![Rgb::new(60, 160, 90)],
+        ));
         let mut prefs = PreferenceModel::new();
         for _ in 0..6 {
             prefs.learn([tee], crate::feedback::Reaction::Dislike);
@@ -551,10 +647,21 @@ mod tests {
     #[test]
     fn occasion_pulls_formal_pieces() {
         let (mut w, ..) = base_wardrobe();
-        let shirt = w.add(Garment::new("Oxford shirt", Category::Shirt, vec![Rgb::new(200, 210, 230)]));
-        let slacks = w.add(Garment::new("Slacks", Category::Trousers, vec![Rgb::new(50, 50, 60)]));
-        let derbies =
-            w.add(Garment::new("Derbies", Category::DressShoes, vec![Rgb::new(60, 40, 25)]));
+        let shirt = w.add(Garment::new(
+            "Oxford shirt",
+            Category::Shirt,
+            vec![Rgb::new(200, 210, 230)],
+        ));
+        let slacks = w.add(Garment::new(
+            "Slacks",
+            Category::Trousers,
+            vec![Rgb::new(50, 50, 60)],
+        ));
+        let derbies = w.add(Garment::new(
+            "Derbies",
+            Category::DressShoes,
+            vec![Rgb::new(60, 40, 25)],
+        ));
         let mut request = Request::new(DayStamp(0));
         request.occasion = Some(Formality::Business);
         let out = recommend(&w, &request, &WearLog::new(), &PreferenceModel::new(), 1).unwrap();
@@ -568,9 +675,21 @@ mod tests {
     #[test]
     fn results_are_diverse() {
         let (mut w, ..) = base_wardrobe();
-        w.add(Garment::new("Black tee", Category::TShirt, vec![Rgb::new(20, 20, 20)]));
-        w.add(Garment::new("Chinos", Category::Trousers, vec![Rgb::new(190, 170, 140)]));
-        w.add(Garment::new("Boots", Category::Boots, vec![Rgb::new(80, 50, 30)]));
+        w.add(Garment::new(
+            "Black tee",
+            Category::TShirt,
+            vec![Rgb::new(20, 20, 20)],
+        ));
+        w.add(Garment::new(
+            "Chinos",
+            Category::Trousers,
+            vec![Rgb::new(190, 170, 140)],
+        ));
+        w.add(Garment::new(
+            "Boots",
+            Category::Boots,
+            vec![Rgb::new(80, 50, 30)],
+        ));
         let request = Request::new(DayStamp(0));
         let out = recommend(&w, &request, &WearLog::new(), &PreferenceModel::new(), 3).unwrap();
         assert!(out.len() >= 2);
@@ -583,8 +702,16 @@ mod tests {
     #[test]
     fn scores_are_ordered() {
         let (mut w, ..) = base_wardrobe();
-        w.add(Garment::new("Black tee", Category::TShirt, vec![Rgb::new(20, 20, 20)]));
-        w.add(Garment::new("Boots", Category::Boots, vec![Rgb::new(80, 50, 30)]));
+        w.add(Garment::new(
+            "Black tee",
+            Category::TShirt,
+            vec![Rgb::new(20, 20, 20)],
+        ));
+        w.add(Garment::new(
+            "Boots",
+            Category::Boots,
+            vec![Rgb::new(80, 50, 30)],
+        ));
         let request = Request::new(DayStamp(0));
         let out = recommend(&w, &request, &WearLog::new(), &PreferenceModel::new(), 5).unwrap();
         for pair in out.windows(2) {

@@ -56,43 +56,79 @@ impl Mood {
         match self {
             Mood::Energetic => MoodProfile {
                 favored_hues: &[(0.0, 25.0), (25.0, 25.0), (55.0, 20.0)], // reds → yellows
-                saturation: Band { center: 0.8, width: 0.35 },
-                lightness: Band { center: 0.55, width: 0.4 },
+                saturation: Band {
+                    center: 0.8,
+                    width: 0.35,
+                },
+                lightness: Band {
+                    center: 0.55,
+                    width: 0.4,
+                },
                 neutral_affinity: 0.35,
                 formality_nudge: 0.0,
             },
             Mood::Calm => MoodProfile {
                 favored_hues: &[(200.0, 40.0), (150.0, 35.0)], // blues, sea greens
-                saturation: Band { center: 0.35, width: 0.3 },
-                lightness: Band { center: 0.65, width: 0.35 },
+                saturation: Band {
+                    center: 0.35,
+                    width: 0.3,
+                },
+                lightness: Band {
+                    center: 0.65,
+                    width: 0.35,
+                },
                 neutral_affinity: 0.75,
                 formality_nudge: 0.0,
             },
             Mood::Confident => MoodProfile {
                 favored_hues: &[(0.0, 20.0), (345.0, 20.0), (230.0, 25.0)], // red, navy
-                saturation: Band { center: 0.65, width: 0.35 },
-                lightness: Band { center: 0.35, width: 0.35 },
+                saturation: Band {
+                    center: 0.65,
+                    width: 0.35,
+                },
+                lightness: Band {
+                    center: 0.35,
+                    width: 0.35,
+                },
                 neutral_affinity: 0.7, // black is a power colour
                 formality_nudge: 0.6,
             },
             Mood::Playful => MoodProfile {
                 favored_hues: &[(300.0, 40.0), (35.0, 30.0), (170.0, 30.0)], // pinks, oranges, mint
-                saturation: Band { center: 0.75, width: 0.4 },
-                lightness: Band { center: 0.7, width: 0.35 },
+                saturation: Band {
+                    center: 0.75,
+                    width: 0.4,
+                },
+                lightness: Band {
+                    center: 0.7,
+                    width: 0.35,
+                },
                 neutral_affinity: 0.3,
                 formality_nudge: -0.6,
             },
             Mood::Cozy => MoodProfile {
                 favored_hues: &[(25.0, 30.0), (40.0, 25.0)], // browns, caramel, rust
-                saturation: Band { center: 0.4, width: 0.35 },
-                lightness: Band { center: 0.45, width: 0.4 },
+                saturation: Band {
+                    center: 0.4,
+                    width: 0.35,
+                },
+                lightness: Band {
+                    center: 0.45,
+                    width: 0.4,
+                },
                 neutral_affinity: 0.8,
                 formality_nudge: -0.4,
             },
             Mood::Serious => MoodProfile {
                 favored_hues: &[(220.0, 30.0)], // navy
-                saturation: Band { center: 0.25, width: 0.3 },
-                lightness: Band { center: 0.3, width: 0.3 },
+                saturation: Band {
+                    center: 0.25,
+                    width: 0.3,
+                },
+                lightness: Band {
+                    center: 0.3,
+                    width: 0.3,
+                },
                 neutral_affinity: 0.9,
                 formality_nudge: 0.8,
             },

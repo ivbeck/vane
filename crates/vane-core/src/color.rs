@@ -35,8 +35,16 @@ impl Rgb {
         } else {
             60.0 * ((r - g) / delta + 4.0)
         };
-        let saturation = if max <= f32::EPSILON { 0.0 } else { delta / max };
-        Hsv { hue: Hue::from_degrees(hue), saturation, value: max }
+        let saturation = if max <= f32::EPSILON {
+            0.0
+        } else {
+            delta / max
+        };
+        Hsv {
+            hue: Hue::from_degrees(hue),
+            saturation,
+            value: max,
+        }
     }
 
     pub fn css_hex(self) -> String {

@@ -43,6 +43,7 @@ pub fn App() -> Element {
                 h1 { "Vane" }
                 span { class: "tagline", "what to wear today" }
             }
+            UpdateBanner {}
             main { class: "content",
                 match tab() {
                     Tab::Today => rsx! { today::TodayView {} },
@@ -62,6 +63,25 @@ pub fn App() -> Element {
                 }
             }
         }
+    }
+}
+
+/// Update banner for installed builds (no-op on web, which is always
+/// current). Links to the GitHub release; nothing downloads silently.
+#[component]
+fn UpdateBanner() -> Element {
+    let update = use_resource(crate::update::check_for_update);
+    match &*update.read_unchecked() {
+        Some(Some(available)) => {
+            let version = available.version;
+            let url = available.url.clone();
+            rsx! {
+                a { class: "update-banner", href: "{url}", target: "_blank",
+                    "⬆️ Vane {version} is available — tap to download"
+                }
+            }
+        }
+        _ => rsx! {},
     }
 }
 

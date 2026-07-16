@@ -177,8 +177,13 @@ pub enum Warmth {
 }
 
 impl Warmth {
-    pub const ALL: [Warmth; 5] =
-        [Warmth::None, Warmth::Light, Warmth::Mild, Warmth::Warm, Warmth::Toasty];
+    pub const ALL: [Warmth; 5] = [
+        Warmth::None,
+        Warmth::Light,
+        Warmth::Mild,
+        Warmth::Warm,
+        Warmth::Toasty,
+    ];
 
     /// Contribution to an outfit's warmth budget.
     pub fn units(self) -> f32 {
@@ -212,8 +217,12 @@ pub enum Formality {
 }
 
 impl Formality {
-    pub const ALL: [Formality; 4] =
-        [Formality::Casual, Formality::SmartCasual, Formality::Business, Formality::Formal];
+    pub const ALL: [Formality; 4] = [
+        Formality::Casual,
+        Formality::SmartCasual,
+        Formality::Business,
+        Formality::Formal,
+    ];
 
     pub fn level(self) -> f32 {
         match self {
@@ -355,7 +364,11 @@ mod tests {
     #[test]
     fn wardrobe_serde_roundtrip() {
         let mut w = Wardrobe::new();
-        w.add(Garment::new("Blue tee", Category::TShirt, vec![Rgb::new(30, 60, 200)]));
+        w.add(Garment::new(
+            "Blue tee",
+            Category::TShirt,
+            vec![Rgb::new(30, 60, 200)],
+        ));
         let json = serde_json::to_string(&w).unwrap();
         let back: Wardrobe = serde_json::from_str(&json).unwrap();
         assert_eq!(w, back);

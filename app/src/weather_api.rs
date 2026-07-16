@@ -69,12 +69,20 @@ pub async fn geocode(query: &str) -> Result<Place, String> {
         .json()
         .await
         .map_err(|e| format!("unexpected geocoding response: {e}"))?;
-    let hit = resp.results.into_iter().next().ok_or_else(|| format!("no place found for “{query}”"))?;
+    let hit = resp
+        .results
+        .into_iter()
+        .next()
+        .ok_or_else(|| format!("no place found for “{query}”"))?;
     let name = match &hit.country {
         Some(country) => format!("{}, {}", hit.name, country),
         None => hit.name.clone(),
     };
-    Ok(Place { name, latitude: hit.latitude, longitude: hit.longitude })
+    Ok(Place {
+        name,
+        latitude: hit.latitude,
+        longitude: hit.longitude,
+    })
 }
 
 fn urlencode(s: &str) -> String {
