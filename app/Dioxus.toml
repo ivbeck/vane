@@ -1,0 +1,9 @@
+[application]
+name = "vane"
+
+[web.app]
+title = "Vane — what to wear today"
+
+[bundle]
+identifier = "de.ivbeck.vane"
+publisher = "ivbeck"
