@@ -1,0 +1,15 @@
+[package]
+name = "vane-core"
+description = "Wardrobe domain model, computer-vision features and the outfit recommendation engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+image = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
